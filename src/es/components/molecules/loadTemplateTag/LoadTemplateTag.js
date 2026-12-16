@@ -126,7 +126,7 @@ export default class LoadTemplateTag extends Intersection() {
         const previousElementSibling = this.previousElementSibling
         const parentNode = this.parentNode
         this.replaceWith(templateContent)
-        templateContentElement = previousElementSibling ? previousElementSibling.nextElementSibling : parentNode.children[0]
+        templateContentElement = previousElementSibling ? previousElementSibling.nextElementSibling : parentNode?.children[0]
       }
       if (templateContentElement) {
         templateContentElement.setAttribute('from-load-template-tag', (this.connectedTimestamp + 1000) < Date.now() ? 'lazy' : 'eager')
