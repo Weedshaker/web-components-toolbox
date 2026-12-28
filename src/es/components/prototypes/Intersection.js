@@ -50,48 +50,70 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
      *
      * @type {IntersectionObserverInit}
      */
-    let intersectionObserverInit = this.getAttribute('intersectionObserverInit') ? Intersection.parseAttribute(this.getAttribute('intersectionObserverInit')) : options.intersectionObserverInit
-    try {
-      if (intersectionObserverInit) {
-        // add default IntersectionObserverInit Props
-        intersectionObserverInit = Object.assign({
-          root: this.getAttribute('self-root-name')
-            ? self[this.getAttribute('self-root-name')]
-            : undefined,
-          rootMargin: '200px 0px 200px 0px',
-          threshold: 0
-        }, intersectionObserverInit)
-        /** @type {IntersectionObserver} */
-        const intersectionObserver = new IntersectionObserver(this.intersectionCallback.bind(this), intersectionObserverInit)
-        /** @return {void} */
-        this.intersectionObserveStart = () => {
-          if (!this.isObserving) {
-            // @ts-ignore
-            intersectionObserver.observe(this)
-            this.isObserving = true
-          }
+    const intersectionObserverInit = this.getAttribute('intersectionObserverInit') ? Intersection.parseAttribute(this.getAttribute('intersectionObserverInit')) : options.intersectionObserverInit
+    if (intersectionObserverInit) {
+      /** @type {IntersectionObserver | null} */
+      let intersectionObserver = null
+      /** @return {void} */
+      this.intersectionObserveStart = () => {
+        if (!this.isObserving) {
+          // built on the first start (connectedCallback), not in the constructor: self[self-root-name] may only be set by then
+          if (!intersectionObserver && !(intersectionObserver = this.createIntersectionObserver(intersectionObserverInit))) return
+          // @ts-ignore
+          intersectionObserver.observe(this)
+          this.isObserving = true
         }
-        /** @return {void} */
-        this.intersectionObserveStop = () => {
-          if (this.isObserving) {
-            intersectionObserver.disconnect()
-            this.isObserving = false
-          }
-        }
-      } else {
-        /** @return {void} */
-        this.intersectionObserveStart = () => {}
-        /** @return {void} */
-        this.intersectionObserveStop = () => {}
-        console.warn('IntersectionObserver got not started, due to missing options.intersectionObserverInit. At least supply an empty object to activate the observer with the default settings!')
       }
-    } catch (error) {
+      /** @return {void} */
+      this.intersectionObserveStop = () => {
+        if (this.isObserving) {
+          intersectionObserver?.disconnect()
+          this.isObserving = false
+        }
+      }
+    } else {
       /** @return {void} */
       this.intersectionObserveStart = () => {}
       /** @return {void} */
       this.intersectionObserveStop = () => {}
-      console.warn('IntersectionObserver got not started, due to missing support!')
+      console.warn('IntersectionObserver got not started, due to missing options.intersectionObserverInit. At least supply an empty object to activate the observer with the default settings!')
     }
+  }
+
+  /**
+   * Builds the IntersectionObserver with the default IntersectionObserverInit props
+   * a throw (root no Element, rootMargin no valid syntax) is retried without root, then with the defaults only,
+   * else observing would silently never happen
+   *
+   * @param {IntersectionObserverInit} intersectionObserverInit
+   * @return {IntersectionObserver | null}
+   */
+  createIntersectionObserver (intersectionObserverInit) {
+    const defaults = {
+      root: this.getAttribute('self-root-name')
+        ? self[this.getAttribute('self-root-name')]
+        : undefined,
+      rootMargin: '200px 0px 200px 0px',
+      threshold: 0
+    }
+    const attempts = [
+      Object.assign({}, defaults, intersectionObserverInit),
+      Object.assign({}, defaults, intersectionObserverInit, { root: undefined }),
+      Object.assign({}, defaults, { root: undefined })
+    ]
+    for (let i = 0; i < attempts.length; i++) {
+      try {
+        const intersectionObserver = new IntersectionObserver(this.intersectionCallback.bind(this), attempts[i])
+        if (i) console.warn(`IntersectionObserver got started with fallback ${i === 1 ? 'root: viewport' : 'defaults'}, the intersectionObserverInit threw:`, attempts[0], this)
+        /** @type {IntersectionObserverInit} the init in use, e.g. for a rect check against the same root and rootMargin */
+        this.intersectionObserverInitUsed = attempts[i]
+        return intersectionObserver
+      } catch (error) {
+        if (typeof IntersectionObserver === 'undefined') break
+      }
+    }
+    console.warn('IntersectionObserver got not started, due to missing support!', this)
+    return null
   }
 
   /**
