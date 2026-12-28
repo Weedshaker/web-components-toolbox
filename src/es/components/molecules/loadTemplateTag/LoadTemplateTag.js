@@ -41,28 +41,7 @@ export default class LoadTemplateTag extends Intersection() {
             this
           )
     }
-    if (this.isInRootView()) {
-      this.intersecting()
-    } else {
-      super.connectedCallback()
-    }
-  }
-
-  /**
-   * rect inside the root (or the viewport) plus the vertical rootMargin of the observer
-   * hidden tags (display: none, e.g. in a closed dialog) have no client rects and count as not in view
-   *
-   * @return {boolean}
-   */
-  isInRootView () {
-    if (!this.getClientRects().length) return false
-    const init = this.intersectionObserverInitUsed || {}
-    // @ts-ignore
-    const root = init.root instanceof Element ? init.root : null
-    const view = root ? root.getBoundingClientRect() : { top: 0, bottom: self.innerHeight, height: self.innerHeight }
-    const [top, , bottom = top] = String(init.rootMargin || '0px').trim().split(/\s+/).map(value => value.endsWith('%') ? view.height * parseFloat(value) / 100 : parseFloat(value) || 0)
-    const rect = this.getBoundingClientRect()
-    return rect.bottom >= view.top - top && rect.top <= view.bottom + bottom
+    super.connectedCallback()
   }
 
   intersectionCallback (entries, observer) {
