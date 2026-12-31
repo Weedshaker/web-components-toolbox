@@ -194,10 +194,29 @@ export default class IconMdx extends Hover() {
       : `${this.getAttribute('base-url') || `${this.importMetaUrl}../../../icons/mdx-main-packages-icons-dist-svg/packages/icons/dist/svg/`}${(this.lastFetchedIconName = this.iconName)}/Size_${this.getAttribute('icon-size') || '56x56'}.svg`
     return (this.fetch = this.getIcon(this.iconName, iconPath).then(htmls => htmls.forEach(html => {
       this.html = ''
-      this.html = html
+      this.html = IconMdx.cloneIcon(html)
       this.root.querySelector('svg')?.setAttribute('part', 'svg')
     })))
   }
+
+  /**
+   * parses each icon html once (purified like the html setter, Shadow.js htmlPurify / Trusted Types), every instance gets a clone
+   *
+   * @param {string} html
+   * @return {DocumentFragment}
+   */
+  static cloneIcon (html) {
+    let template = IconMdx.parsedIcons.get(html)
+    if (!template) {
+      template = document.createElement('template')
+      template.innerHTML = IconMdx.htmlPurify(html)
+      IconMdx.parsedIcons.set(html, template)
+    }
+    return /** @type {DocumentFragment} */ (template.content.cloneNode(true))
+  }
+
+  /** @type {Map<string, HTMLTemplateElement>} icon html → parsed template */
+  static parsedIcons = new Map()
 
   clickListener = event => {
     this.getAttribute('request-event-name').split(',').forEach(eventName => this.dispatchEvent(new CustomEvent(eventName, {
