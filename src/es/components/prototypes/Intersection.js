@@ -59,6 +59,7 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
         if (!this.isObserving) {
           // built on the first start (connectedCallback), not in the constructor: self[self-root-name] may only be set by then
           // rebuilt when this element moved out of the cached root (a disconnected root never reports)
+          // @ts-ignore
           if (this.intersectionObserverInitUsed?.root && !Intersection.isComposedAncestor(this.intersectionObserverInitUsed.root, this)) intersectionObserver = null
           if (!intersectionObserver && !(intersectionObserver = this.createIntersectionObserver(intersectionObserverInit))) return
           // @ts-ignore
@@ -94,6 +95,7 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
     const selfRoot = this.getAttribute('self-root-name') ? self[this.getAttribute('self-root-name')] : undefined
     const defaults = {
       // a root that does not contain this element can never report it (e.g. a global still pointing at another page's <main>): viewport
+      // @ts-ignore
       root: Intersection.isComposedAncestor(selfRoot, this) ? selfRoot : undefined,
       rootMargin: '200px 0px 200px 0px',
       threshold: 0
