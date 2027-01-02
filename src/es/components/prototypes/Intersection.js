@@ -58,6 +58,8 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
       this.intersectionObserveStart = () => {
         if (!this.isObserving) {
           // built on the first start (connectedCallback), not in the constructor: self[self-root-name] may only be set by then
+          // rebuilt when this element moved out of the cached root (a disconnected root never reports)
+          if (this.intersectionObserverInitUsed?.root && !Intersection.isComposedAncestor(this.intersectionObserverInitUsed.root, this)) intersectionObserver = null
           if (!intersectionObserver && !(intersectionObserver = this.createIntersectionObserver(intersectionObserverInit))) return
           // @ts-ignore
           intersectionObserver.observe(this)
@@ -89,10 +91,10 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
    * @return {IntersectionObserver | null}
    */
   createIntersectionObserver (intersectionObserverInit) {
+    const selfRoot = this.getAttribute('self-root-name') ? self[this.getAttribute('self-root-name')] : undefined
     const defaults = {
-      root: this.getAttribute('self-root-name')
-        ? self[this.getAttribute('self-root-name')]
-        : undefined,
+      // a root that does not contain this element can never report it (e.g. a global still pointing at another page's <main>): viewport
+      root: Intersection.isComposedAncestor(selfRoot, this) ? selfRoot : undefined,
       rootMargin: '200px 0px 200px 0px',
       threshold: 0
     }
@@ -153,5 +155,18 @@ export const Intersection = (ChosenClass = Shadow()) => class Intersection exten
    */
   areEntriesIntersecting (entries) {
     return entries && entries.some(entry => entry.isIntersecting)
+  }
+
+  /**
+   * Node.contains across shadow roots (a root in a parent's shadow dom holds elements of nested shadow doms)
+   *
+   * @param {*} root
+   * @param {Node} node
+   * @returns {boolean}
+   */
+  static isComposedAncestor (root, node) {
+    // @ts-ignore
+    for (let current = node; current; current = current.parentNode || current.host) if (current === root) return true
+    return false
   }
 }
